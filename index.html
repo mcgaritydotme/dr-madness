@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Dr. Madness 2026</title>
+<style>
+body {
+  margin: 0;
+  padding: 16px;
+  background: #ffffff;
+  color: #111827;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+}
+.header {
+  text-align: center;
+  margin-bottom: 14px;
+}
+.eyebrow {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: #e63946;
+  margin-bottom: 3px;
+}
+h1 {
+  font-size: 44px;
+  font-weight: 900;
+  letter-spacing: 2px;
+  color: #111827;
+  margin: 0 0 2px;
+  font-family: Impact, 'Arial Narrow', Arial, sans-serif;
+  line-height: 1;
+}
+h1 span { color: #e63946; }
+.sub {
+  font-size: 12px;
+  color: #6b7280;
+  margin-bottom: 8px;
+}
+.legend {
+  display: flex;
+  gap: 14px;
+  justify-content: center;
+  margin-bottom: 10px;
+}
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  color: #6b7280;
+}
+.legend-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  display: inline-block;
+  flex-shrink: 0;
+}
+.buttons {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  margin-bottom: 16px;
+}
+button {
+  padding: 7px 18px;
+  border-radius: 5px;
+  border: 1px solid #d1d5db;
+  background: #f9fafb;
+  color: #111827;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: inherit;
+}
+button:hover { opacity: .8; }
+#btn-auto { background: #e63946; border-color: #e63946; color: #fff; }
+#btn-copy { background: #eff6ff; border-color: #3b82f6; color: #1d4ed8; }
+#btn-img  { background: #f0fdf4; border-color: #00c896; color: #047857; }
+
+/* Spinner overlay shown during image capture */
+#img-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(255,255,255,0.85);
+  z-index: 9999;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 12px;
+}
+#img-overlay.active { display: flex; }
+.spinner {
+  width: 36px; height: 36px;
+  border: 3px solid #e5e7eb;
+  border-top-color: #047857;
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+.spinner-msg { font-size: 13px; color: #047857; font-weight: 600; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* Bracket wrapper — centered */
+#bracket-scroll {
+  overflow-x: auto;
+}
+#bracket-center {
+  display: flex;
+  justify-content: center;
+  min-width: fit-content;
+}
+#bracket {
+  position: relative;
+  /* width and height set by JS after measuring card height */
+}
+
+/* ── Matchup cards ── */
+.mu {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+}
+/* IMPORTANT: we use a fixed line-height and padding so card height is predictable */
+.team {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 5px;
+  background: #f3f4f6;
+  border: 1px solid #d1d5db;
+  border-radius: 3px;
+  font-size: 11px;
+  font-weight: 500;
+  color: #111827;
+  cursor: pointer;
+  line-height: 14px;
+  height: 18px;
+  overflow: hidden;
+  white-space: nowrap;
+  box-sizing: border-box;
+}
+.team:hover { background: #e5e7eb; border-color: #9ca3af; }
+.team.win {
+  font-weight: 700;
+  border-color: currentColor;
+  background: #eff6ff;
+}
+.team.lose {
+  opacity: .35;
+  text-decoration: line-through;
+}
+.seed {
+  font-size: 8px;
+  color: #9ca3af;
+  min-width: 12px;
+  text-align: right;
+  flex-shrink: 0;
+}
+.dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.name {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* vs divider — fixed height */
+.vs {
+  font-size: 7px;
+  color: #d1d5db;
+  text-align: center;
+  line-height: 4px;
+  height: 4px;
+  overflow: hidden;
+}
+
+/* Connector lines */
+.ln { position: absolute; background: #d1d5db; }
+
+/* Round labels */
+.rl {
+  position: absolute;
+  font-size: 9px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: #9ca3af;
+  text-align: center;
+}
+.rl.gold { color: #b45309; }
+
+/* Championship box */
+.champ-box {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+.champ-label {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: #b45309;
+}
+.champ-slot {
+  border: 2px solid #d97706;
+  border-radius: 4px;
+  background: #fffbeb;
+  font-size: 11px;
+  font-weight: 700;
+  color: #92400e;
+  padding: 4px 6px;
+  text-align: center;
+  cursor: pointer;
+  width: 100%;
+  min-height: 26px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+}
+.trophy { font-size: 18px; }
+
+/* Probe element — used to measure actual rendered card height */
+#probe {
+  position: fixed;
+  top: -9999px;
+  left: -9999px;
+  visibility: hidden;
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="eyebrow">Pop Culture Showdown &middot; 2026</div>
+  <h1>DR. <span>MADNESS</span></h1>
+  <div class="sub">64 Fictional Doctors &middot; One Champion &middot; Click a name to advance it</div>
+</div>
+
+<div class="legend">
+  <div class="legend-item"><div class="legend-dot" style="background:#e63946"></div>Group A</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#2196f3"></div>Group B</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#00c896"></div>Group C</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#f4a100"></div>Group D</div>
+</div>
+
+<div class="buttons">
+  <button onclick="resetBracket()">Reset</button>
+  <button id="btn-auto" onclick="autoFill()">Auto-Fill Random</button>
+  <button id="btn-copy" onclick="copyImage()">&#128247; Open as Image</button>
+  <button id="btn-img"  onclick="downloadImage()">&#8595; Download Image</button>
+</div>
+
+<div id="img-overlay">
+  <div class="spinner"></div>
+  <div class="spinner-msg">Capturing bracket…</div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<div id="probe">
+  <div class="mu" style="width:150px">
+    <div class="team"><span class="dot"></span><span class="seed">1</span><span class="name">Test Name</span></div>
+    <div class="vs">vs</div>
+    <div class="team"><span class="dot"></span><span class="seed">16</span><span class="name">Test Name</span></div>
+  </div>
+</div>
+
+<div id="bracket-scroll">
+  <div id="bracket-center">
+    <div id="bracket"></div>
+  </div>
+</div>
+
+<script>
+// ── Teams ─────────────────────────────────────────────────────────────
+var GROUPS = [
+  { color:'#e63946', teams:[
+    'The Doctor (Who)','Dr. Hannibal Lecter','Dr. Jekyll / Mr. Hyde','Dr. House',
+    'Dr. Strange','Dr. Emmett Brown','Dr. Bones McCoy','Dr. Doom',
+    'Dr. Hawkeye Pierce','Dr. Peter Venkman','Dr. Loomis','Dr. Caligari',
+    'Dr. Mindy Lahiri','Dr. Doofenshmirtz','Dr. Miles Bennell','Dr. Pretorius'
+  ]},
+  { color:'#2196f3', teams:[
+    'Dr. Frankenstein','Dr. Evil','Dr. Indiana Jones','Dr. Manhattan',
+    'Dr. Meredith Grey','Dr. Banner / Hulk','Dr. Teeth','Dr. Frasier Crane',
+    'Dr. Sam Beckett','Dr. Facilier','Dr. Harley Quinn','Dr. Hugo Strange',
+    'Dr. BJ Hunnicutt','Dr. Destiny','Dr. Henry Jones Sr.','Dr. F. Frankenstein'
+  ]},
+  { color:'#00c896', teams:[
+    'Dr. Dre','Dr. No','Dr. Moreau','Dr. Octopus',
+    'Dr. Seuss','Dr. Heathcliff Huxtable','Dr. John Watson','Dr. Robotnik',
+    'Dr. Perry Cox','Dr. Quinn M.W.','Dr. Beverly Crusher','Dr. Scarecrow / Crane',
+    'Dr. Turk','Dr. Fate','Dr. Oz','Dr. Horrible'
+  ]},
+  { color:'#f4a100', teams:[
+    'Dr Pepper','Dr. Feelgood','Dr. Doug Ross','Dr. Ellie Sattler',
+    'Dr. Malcolm (JP)','Dr. Cristina Yang','Dr. Phil','Dr. Doolittle',
+    'Dr. Alan Grant','Dr. J.D. Dorian','Dr. Poison Ivy','Dr. John Carter',
+    'Dr. Niles Crane','Dr. Richard Kimble','Dr. Miranda Bailey','Dr. Bashir'
+  ]}
+];
+
+// Flat lookup — indices used in onclick to avoid string escaping
+var ALL = [];
+GROUPS.forEach(function(g){
+  g.teams.forEach(function(t){ ALL.push({ name: t, color: g.color }); });
+});
+
+// R64 matchups: 1v16, 2v15 ... 8v9 within each group
+// Left side = groups 0+1 (indices 0-15), right side = groups 2+3 (indices 16-31)
+var R64 = [];
+GROUPS.forEach(function(g){
+  for(var i=0;i<8;i++){
+    var ai = ALL.findIndex(function(t){ return t.name===g.teams[i]; });
+    var bi = ALL.findIndex(function(t){ return t.name===g.teams[15-i]; });
+    R64.push([ai, bi]);
+  }
+});
+
+function seedOf(ti){ return (ti % 16) + 1; }
+
+// ── State ─────────────────────────────────────────────────────────────
+var S;
+function freshState(){
+  return { r32:nArr(32), s16:nArr(16), e8:nArr(8), f4:nArr(4), f2:nArr(2), champ:null };
+}
+function nArr(n){ var a=[]; for(var i=0;i<n;i++) a.push(null); return a; }
+S = freshState();
+
+window.adv = function(round, slotIdx, ti){
+  if(round === 'champ'){ S.champ = ti; render(); return; }
+  S[round][slotIdx] = ti;
+  clearDown(round, slotIdx);
+  render();
+};
+
+function clearDown(round, idx){
+  var chain = ['r32','s16','e8','f4','f2'];
+  var ri = chain.indexOf(round);
+  if(ri < 0) return;
+  // Always clear champ whenever anything upstream changes
+  S.champ = null;
+  if(ri >= chain.length-1) return;
+  var nxt = chain[ri+1], ni = Math.floor(idx/2);
+  if(S[nxt][ni] !== null){ S[nxt][ni] = null; clearDown(nxt, ni); }
+}
+
+// ── Layout — computed from measured card height ───────────────────────
+var SH;   // slot height (px) — set after measuring
+var CH;   // card height (px) — measured from DOM
+var TH;   // total bracket height = SH * 16
+var TW;   // total bracket width
+var G = 10; // connector gap width
+
+// Column widths
+var W = { r64:170, r32:155, s16:140, e8:125, ch:170 };
+
+var X = {};
+function computeX(){
+  X.lR64=0;          X.lC1=X.lR64+W.r64;
+  X.lR32=X.lC1+G;   X.lC2=X.lR32+W.r32;
+  X.lS16=X.lC2+G;   X.lC3=X.lS16+W.s16;
+  X.lE8 =X.lC3+G;   X.lC4=X.lE8+W.e8;
+  X.chmp=X.lC4+G;
+  X.rC4 =X.chmp+W.ch;  X.rE8=X.rC4+G;
+  X.rC3 =X.rE8+W.e8;   X.rS16=X.rC3+G;
+  X.rC2 =X.rS16+W.s16; X.rR32=X.rC2+G;
+  X.rC1 =X.rR32+W.r32; X.rR64=X.rC1+G;
+  TW = X.rR64 + W.r64;
+}
+computeX();
+
+// Center Y for slot i in round r — DERIVED FROM SH ONLY, no CH involved
+// cy(0,i) = i*SH + SH/2           (center of R64 slot i)
+// cy(1,i) = (2i+1)*SH             (midpoint of cy(0,2i) and cy(0,2i+1)) ✓
+// cy(2,i) = (4i+2)*SH             (midpoint of cy(1,2i) and cy(1,2i+1)) ✓
+// cy(3,i) = (8i+4)*SH             (midpoint of cy(2,2i) and cy(2,2i+1)) ✓
+function cy(round, i){
+  if(round===0) return i*SH + SH/2;
+  var m = Math.pow(2, round);
+  return (m*i + m/2) * SH;
+}
+
+// Top of card = center - CH/2
+function cardTop(round, i){ return Math.round(cy(round,i) - CH/2); }
+
+// ── Measure actual rendered card height ───────────────────────────────
+function measureCardHeight(){
+  var probe = document.getElementById('probe').querySelector('.mu');
+  var rect  = probe.getBoundingClientRect();
+  return Math.ceil(rect.height);
+}
+
+// ── HTML builders ─────────────────────────────────────────────────────
+function teamHTML(ti, round, slotIdx){
+  if(ti === null){
+    return '<div class="team" style="opacity:.35;cursor:default;color:#9ca3af">TBD</div>';
+  }
+  var t = ALL[ti];
+  var won  = (round==='champ') ? S.champ===ti : S[round][slotIdx]===ti;
+  var lost = (round!=='champ') && S[round][slotIdx]!==null && S[round][slotIdx]!==ti;
+  var cls  = 'team' + (won?' win':'') + (lost?' lose':'');
+  var sty  = won ? 'style="color:'+t.color+';border-color:'+t.color+'"' : '';
+  return '<div class="'+cls+'" '+sty+' onclick="adv(\''+round+'\','+slotIdx+','+ti+')">'
+       + '<span class="dot" style="background:'+t.color+'"></span>'
+       + '<span class="seed">'+seedOf(ti)+'</span>'
+       + '<span class="name">'+t.name+'</span>'
+       + '</div>';
+}
+
+function addCard(b, x, w, topY, t1, t2, round, idx){
+  var el = document.createElement('div');
+  el.className = 'mu';
+  el.style.left  = x+'px';
+  el.style.top   = topY+'px';
+  el.style.width = w+'px';
+  el.innerHTML   = teamHTML(t1,round,idx)+'<div class="vs">vs</div>'+teamHTML(t2,round,idx);
+  b.appendChild(el);
+}
+
+function vln(b,x,y1,y2){
+  var e=document.createElement('div'); e.className='ln';
+  e.style.left=Math.round(x)+'px';
+  e.style.top=Math.round(Math.min(y1,y2))+'px';
+  e.style.width='1px';
+  e.style.height=Math.round(Math.abs(y2-y1)+1)+'px';
+  b.appendChild(e);
+}
+function hln(b,x1,x2,y){
+  var e=document.createElement('div'); e.className='ln';
+  e.style.left=Math.round(Math.min(x1,x2))+'px';
+  e.style.top=Math.round(y)+'px';
+  e.style.width=Math.round(Math.abs(x2-x1))+'px';
+  e.style.height='1px';
+  b.appendChild(e);
+}
+function elbow(b, y_upper, y_lower, y_out, vx, hx1, hx2){
+  vln(b, vx, y_upper, y_lower);
+  hln(b, hx1, hx2, y_out);
+}
+
+// ── Render ─────────────────────────────────────────────────────────────
+function render(){
+  // Measure actual card height on first render (or after font load)
+  CH = measureCardHeight();
+  // SH must be > 2*CH. Add 8px breathing room on each side.
+  SH = CH * 2 + 16;
+  TH = SH * 16;
+
+  var b = document.getElementById('bracket');
+  b.innerHTML = '';
+  b.style.position = 'relative';
+  b.style.width    = TW+'px';
+  b.style.height   = TH+'px';
+
+  var i;
+
+  // Round labels — 18px above bracket top
+  var lblData = [
+    {x:X.lR64,w:W.r64,t:'Round of 64'},
+    {x:X.lR32,w:W.r32,t:'Round of 32'},
+    {x:X.lS16,w:W.s16,t:'Sweet 16'},
+    {x:X.lE8, w:W.e8, t:'Elite 8'},
+    {x:X.chmp,w:W.ch, t:'Championship', g:true},
+    {x:X.rE8, w:W.e8, t:'Elite 8'},
+    {x:X.rS16,w:W.s16,t:'Sweet 16'},
+    {x:X.rR32,w:W.r32,t:'Round of 32'},
+    {x:X.rR64,w:W.r64,t:'Round of 64'},
+  ];
+  lblData.forEach(function(l){
+    var e = document.createElement('div');
+    e.className = 'rl' + (l.g?' gold':'');
+    e.style.left  = l.x+'px';
+    e.style.top   = '-16px';
+    e.style.width = l.w+'px';
+    e.textContent = l.t;
+    b.appendChild(e);
+  });
+
+  // ── LEFT (Groups A+B, R64 0-15) ──
+  for(i=0;i<16;i++) addCard(b, X.lR64, W.r64, cardTop(0,i), R64[i][0],    R64[i][1],    'r32', i);
+  for(i=0;i<8;i++)  addCard(b, X.lR32, W.r32, cardTop(1,i), S.r32[i*2],   S.r32[i*2+1], 's16', i);
+  for(i=0;i<4;i++)  addCard(b, X.lS16, W.s16, cardTop(2,i), S.s16[i*2],   S.s16[i*2+1], 'e8',  i);
+  for(i=0;i<2;i++)  addCard(b, X.lE8,  W.e8,  cardTop(3,i), S.e8[i*2],    S.e8[i*2+1],  'f4',  i);
+
+  // Left elbows
+  for(i=0;i<8;i++)  elbow(b, cy(0,i*2), cy(0,i*2+1), cy(1,i), X.lC1+G-1, X.lC1, X.lR32);
+  for(i=0;i<4;i++)  elbow(b, cy(1,i*2), cy(1,i*2+1), cy(2,i), X.lC2+G-1, X.lC2, X.lS16);
+  for(i=0;i<2;i++)  elbow(b, cy(2,i*2), cy(2,i*2+1), cy(3,i), X.lC3+G-1, X.lC3, X.lE8);
+  elbow(b, cy(3,0), cy(3,1), TH/2, X.lC4+G-1, X.lC4, X.chmp+W.ch/2);
+
+  // ── RIGHT (Groups C+D, R64 16-31) ──
+  for(i=0;i<16;i++) addCard(b, X.rR64, W.r64, cardTop(0,i), R64[16+i][0],    R64[16+i][1],    'r32', 16+i);
+  for(i=0;i<8;i++)  addCard(b, X.rR32, W.r32, cardTop(1,i), S.r32[16+i*2],   S.r32[16+i*2+1], 's16', 8+i);
+  for(i=0;i<4;i++)  addCard(b, X.rS16, W.s16, cardTop(2,i), S.s16[8+i*2],    S.s16[8+i*2+1],  'e8',  4+i);
+  for(i=0;i<2;i++)  addCard(b, X.rE8,  W.e8,  cardTop(3,i), S.e8[4+i*2],     S.e8[4+i*2+1],   'f4',  2+i);
+
+  // Right elbows
+  for(i=0;i<8;i++)  elbow(b, cy(0,i*2), cy(0,i*2+1), cy(1,i), X.rC1, X.rR32+W.r32, X.rC1+G);
+  for(i=0;i<4;i++)  elbow(b, cy(1,i*2), cy(1,i*2+1), cy(2,i), X.rC2, X.rS16+W.s16, X.rC2+G);
+  for(i=0;i<2;i++)  elbow(b, cy(2,i*2), cy(2,i*2+1), cy(3,i), X.rC3, X.rE8+W.e8,   X.rC3+G);
+  elbow(b, cy(3,0), cy(3,1), TH/2, X.rC4, X.chmp+W.ch/2, X.rC4+G);
+
+  // ── Championship ──
+  var ff = [S.f4[0], S.f4[1], S.f4[2], S.f4[3]];
+  function semHTML(a, bb, fi){
+    if(a!==null && bb!==null){
+      return '<div class="mu" style="position:relative;width:100%">'
+        + teamHTML(a,'f2',fi)+'<div class="vs">vs</div>'+teamHTML(bb,'f2',fi)
+        + '</div>';
+    }
+    return '<div style="font-size:9px;color:#9ca3af;text-align:center;padding:2px">TBD</div>';
+  }
+  var cn, cc, champInner;
+  if(S.champ !== null){
+    cn = ALL[S.champ].name;
+    cc = ALL[S.champ].color;
+    champInner = '<div class="champ-slot" style="color:'+cc+';border-color:'+cc+'">'+ cn +'</div>';
+  } else if(S.f2[0]!==null && S.f2[1]!==null){
+    // Two finalists — each is clickable to become champion
+    cc = '#f4a100';
+    champInner = '<div onclick="adv(\'champ\',-1,'+S.f2[0]+')" class="champ-slot" style="color:'+ALL[S.f2[0]].color+';border-color:'+ALL[S.f2[0]].color+';margin-bottom:2px">'+ALL[S.f2[0]].name+'</div>'
+               + '<div style="font-size:8px;color:#6b7280;text-align:center">vs</div>'
+               + '<div onclick="adv(\'champ\',-1,'+S.f2[1]+')" class="champ-slot" style="color:'+ALL[S.f2[1]].color+';border-color:'+ALL[S.f2[1]].color+';margin-top:2px">'+ALL[S.f2[1]].name+'</div>';
+  } else {
+    cc = '#f4a100';
+    champInner = '<div class="champ-slot" style="color:#555;border-color:#333">TBD</div>';
+  }
+  var ch = document.createElement('div');
+  ch.className = 'champ-box';
+  ch.style.left   = X.chmp+'px';
+  ch.style.top    = '0';
+  ch.style.width  = W.ch+'px';
+  ch.style.height = TH+'px';
+  ch.innerHTML = '<div class="trophy">&#127942;</div>'
+    + '<div class="champ-label">Final Four</div>'
+    + semHTML(ff[0], ff[1], 0)
+    + '<div style="height:3px"></div>'
+    + semHTML(ff[2], ff[3], 1)
+    + '<div style="height:3px"></div>'
+    + '<div class="champ-label">Champion</div>'
+    + champInner;
+  b.appendChild(ch);
+}
+
+// ── Controls ───────────────────────────────────────────────────────────
+window.resetBracket = function(){ S = freshState(); render(); };
+
+window.autoFill = function(){
+  S = freshState();
+  var i, t1, t2, s1, s2;
+  for(i=0;i<32;i++){
+    t1=R64[i][0]; t2=R64[i][1]; s1=seedOf(t1); s2=seedOf(t2);
+    S.r32[i] = s1<s2 ? (Math.random()<.65?t1:t2) : (Math.random()<.65?t2:t1);
+  }
+  for(i=0;i<16;i++){
+    t1=S.r32[i*2]; t2=S.r32[i*2+1];
+    if(t1!==null&&t2!==null){s1=seedOf(t1);s2=seedOf(t2);S.s16[i]=s1<s2?(Math.random()<.6?t1:t2):(Math.random()<.6?t2:t1);}
+  }
+  for(i=0;i<8;i++){ t1=S.s16[i*2]; t2=S.s16[i*2+1]; if(t1!==null&&t2!==null)S.e8[i]=Math.random()<.5?t1:t2; }
+  for(i=0;i<4;i++){ t1=S.e8[i*2];  t2=S.e8[i*2+1];  if(t1!==null&&t2!==null)S.f4[i]=Math.random()<.5?t1:t2; }
+  for(i=0;i<2;i++){ t1=S.f4[i*2];  t2=S.f4[i*2+1];  if(t1!==null&&t2!==null)S.f2[i]=Math.random()<.5?t1:t2; }
+  if(S.f2[0]!==null&&S.f2[1]!==null)S.champ=Math.random()<.5?S.f2[0]:S.f2[1];
+  render();
+};
+
+// Initial render — after DOM paint so probe measurement is accurate
+window.addEventListener('load', function(){ render(); });
+
+// ── Shared capture helper ──────────────────────────────────────────────
+function captureCanvas(onSuccess, onError) {
+  var overlay = document.getElementById('img-overlay');
+  var buttons = document.querySelector('.buttons');
+  var probe   = document.getElementById('probe');
+
+  overlay.classList.add('active');
+  buttons.style.display = 'none';
+  probe.style.display   = 'none';
+  overlay.style.display = 'none';
+  window.scrollTo(0, 0);
+
+  setTimeout(function(){
+    var fullW = Math.max(document.body.scrollWidth, document.documentElement.scrollWidth);
+    var fullH = Math.max(document.body.scrollHeight, document.documentElement.scrollHeight);
+    html2canvas(document.body, {
+      backgroundColor: '#ffffff',
+      scale: 2,
+      useCORS: true,
+      logging: false,
+      scrollX: 0, scrollY: 0,
+      x: 0, y: 0,
+      width: fullW, height: fullH,
+      windowWidth: fullW, windowHeight: fullH
+    }).then(function(canvas){
+      buttons.style.display = '';
+      probe.style.display   = '';
+      overlay.style.display = '';
+      overlay.classList.remove('active');
+      onSuccess(canvas);
+    }).catch(function(err){
+      buttons.style.display = '';
+      probe.style.display   = '';
+      overlay.style.display = '';
+      overlay.classList.remove('active');
+      onError(err);
+    });
+  }, 50);
+}
+
+// ── Open image in new tab (for easy copy or save) ─────────────────────
+window.copyImage = function(){
+  var btn = document.getElementById('btn-copy');
+  btn.disabled = true;
+  btn.textContent = 'Generating…';
+
+  // Open the tab IMMEDIATELY (synchronously) so Safari allows it.
+  // We fill it in once html2canvas finishes.
+  var newTab = window.open('about:blank', '_blank');
+  if(!newTab){
+    btn.disabled = false;
+    btn.innerHTML = '&#128247; Open as Image';
+    alert('Pop-up was blocked. Please allow pop-ups for this page in Safari Preferences → Websites → Pop-up Windows, then try again.');
+    return;
+  }
+
+  // Show a loading message while we generate the image
+  newTab.document.write(
+    '<!DOCTYPE html><html><head><title>Dr. Madness 2026 — Generating…</title>'
+    + '<style>body{font-family:sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;margin:0;color:#555;}</style>'
+    + '</head><body><p>Generating image, please wait…</p></body></html>'
+  );
+  newTab.document.close();
+
+  captureCanvas(function(canvas){
+    btn.disabled = false;
+    btn.innerHTML = '&#128247; Open as Image';
+
+    canvas.toBlob(function(blob){
+      var blobUrl = URL.createObjectURL(blob);
+      // Replace the loading page content with the image
+      newTab.document.open();
+      newTab.document.write(
+        '<!DOCTYPE html><html><head><title>Dr. Madness 2026 Bracket</title>'
+        + '<style>'
+        + 'body{margin:0;padding:0;background:#fff;display:flex;flex-direction:column;align-items:center;font-family:sans-serif;}'
+        + '.toolbar{padding:12px;text-align:center;border-bottom:1px solid #e5e7eb;width:100%;box-sizing:border-box;background:#f9fafb;}'
+        + '.toolbar a{display:inline-block;padding:8px 20px;background:#e63946;color:#fff;border-radius:5px;text-decoration:none;font-weight:600;font-size:13px;}'
+        + '.toolbar a:hover{opacity:.85;}'
+        + '.toolbar span{margin-left:16px;font-size:12px;color:#6b7280;}'
+        + 'img{max-width:100%;height:auto;display:block;}'
+        + '</style></head><body>'
+        + '<div class="toolbar">'
+        + '<a href="' + blobUrl + '" download="dr-madness-2026-bracket.png">&#8595; Save as dr-madness-2026-bracket.png</a>'
+        + '<span>or right-click the image below → Copy Image</span>'
+        + '</div>'
+        + '<img src="' + blobUrl + '" alt="Dr. Madness 2026 Bracket">'
+        + '</body></html>'
+      );
+      newTab.document.close();
+    }, 'image/png');
+  }, function(err){
+    btn.disabled = false;
+    btn.innerHTML = '&#128247; Open as Image';
+    newTab.close();
+    alert('Capture failed: ' + err.message);
+  });
+};
+
+// ── Download as image ─────────────────────────────────────────────────
+window.downloadImage = function(){
+  var btn = document.getElementById('btn-img');
+  btn.disabled = true;
+
+  captureCanvas(function(canvas){
+    btn.disabled = false;
+    var link      = document.createElement('a');
+    link.download = 'dr-madness-2026-bracket.png';
+    link.href     = canvas.toDataURL('image/png');
+    link.click();
+  }, function(err){
+    btn.disabled = false;
+    alert('Image capture failed: ' + err.message);
+  });
+};
+
+
+</script>
+</body>
+</html>
